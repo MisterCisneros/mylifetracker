@@ -1,0 +1,654 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>MyLifeTracker · Salud</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@500;600;700;800&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;600&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#FAFBF8; --paper:#FFFFFF; --sage:#EEF5EE; --sage2:#E1EEE1;
+    --forest:#1C6B45; --forest-dk:#124D31; --forest-lt:#2F8F5D;
+    --ink:#1B2420; --muted:#66766C; --faint:#A2B0A6; --line:#E3EAE3;
+    --ok:#2F8F5D; --warn:#D9673B; --low:#D4A72C;
+    --shadow:0 1px 2px rgba(28,50,36,.04), 0 8px 24px -12px rgba(28,50,36,.12);
+    --r:16px;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{
+    background:var(--bg); color:var(--ink); font-family:'Inter',system-ui,sans-serif;
+    font-size:15px; line-height:1.5; min-height:100vh;
+    background-image:radial-gradient(circle at 100% -10%, #EAF3EA 0%, transparent 45%);
+  }
+  h1,h2,h3,.disp{font-family:'Manrope',sans-serif}
+  .mono{font-family:'JetBrains Mono',monospace}
+  .wrap{max-width:920px;margin:0 auto;padding:0 20px 70px}
+  button{font-family:inherit;cursor:pointer}
+  input{font-family:inherit}
+
+  /* ===== LOGIN ===== */
+  #loginScreen{min-height:100vh;display:flex;align-items:center;justify-content:center;padding:20px}
+  .login-card{background:var(--paper);border-radius:24px;box-shadow:var(--shadow);
+    padding:44px 36px;max-width:380px;width:100%;text-align:center;border:1px solid var(--line)}
+  .login-mark{width:52px;height:52px;margin:0 auto 20px;border-radius:16px;
+    background:linear-gradient(155deg,var(--forest-lt),var(--forest-dk));
+    display:flex;align-items:center;justify-content:center}
+  .login-mark svg{width:26px;height:26px;stroke:#fff;fill:none;stroke-width:2}
+  .login-card h1{font-size:22px;font-weight:600;margin-bottom:6px}
+  .login-card p{color:var(--muted);font-size:13.5px;margin-bottom:28px;line-height:1.5}
+  .gbtn{width:100%;display:flex;align-items:center;justify-content:center;gap:10px;
+    background:var(--forest);color:#fff;border:none;border-radius:12px;padding:14px 18px;
+    font-size:14.5px;font-weight:600;transition:.15s}
+  .gbtn:hover{background:var(--forest-dk)}
+  .gbtn svg{width:18px;height:18px}
+  #loginError{color:var(--warn);font-size:12.5px;margin-top:14px;display:none}
+
+  /* ===== APP SHELL ===== */
+  #app{display:none}
+  header.top{padding:28px 0 18px;display:flex;justify-content:space-between;align-items:center;
+    border-bottom:1px solid var(--line);margin-bottom:22px}
+  .brand{display:flex;align-items:center;gap:11px}
+  .brand-mark{width:34px;height:34px;border-radius:10px;
+    background:linear-gradient(155deg,var(--forest-lt),var(--forest-dk));flex-shrink:0}
+  .brand h1{font-size:18px;font-weight:600}
+  .brand span{font-family:'JetBrains Mono',monospace;font-size:10.5px;color:var(--faint);
+    letter-spacing:.06em;text-transform:uppercase;display:block;margin-top:1px}
+  .userchip{display:flex;align-items:center;gap:9px}
+  .userchip img{width:32px;height:32px;border-radius:50%;border:1.5px solid var(--sage2)}
+  .userchip button{background:transparent;border:1px solid var(--line);border-radius:8px;
+    padding:6px 11px;font-size:11.5px;color:var(--muted);transition:.15s}
+  .userchip button:hover{border-color:var(--warn);color:var(--warn)}
+
+  /* ===== TABS ===== */
+  .tabs{display:flex;gap:6px;margin-bottom:24px;background:var(--sage);padding:4px;
+    border-radius:12px;width:fit-content}
+  .tabbtn{background:transparent;border:none;padding:9px 18px;border-radius:9px;
+    font-size:13.5px;font-weight:600;color:var(--muted);transition:.15s}
+  .tabbtn.active{background:var(--paper);color:var(--forest-dk);box-shadow:var(--shadow)}
+  .view{display:none}
+  .view.active{display:block}
+
+  /* ===== TODAY: RING + DATE ===== */
+  .todayhead{display:flex;align-items:center;justify-content:space-between;margin-bottom:26px;flex-wrap:wrap;gap:16px}
+  .todayhead h2{font-size:26px;font-weight:600;text-transform:capitalize}
+  .todayhead .sub{color:var(--muted);font-size:13px;margin-top:2px}
+  .ring-wrap{display:flex;align-items:center;gap:14px}
+  .ring-label{text-align:right}
+  .ring-label b{font-size:22px;font-family:'Manrope',sans-serif}
+  .ring-label span{display:block;font-size:11px;color:var(--muted);margin-top:-2px}
+
+  /* ===== CARDS GRID ===== */
+  .cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:16px;margin-bottom:30px}
+  .card{background:var(--paper);border:1px solid var(--line);border-radius:var(--r);
+    padding:20px;box-shadow:var(--shadow);position:relative;overflow:hidden}
+  .card.done::before{content:"";position:absolute;top:0;left:0;right:0;height:3px;background:var(--forest)}
+  .card-top{display:flex;align-items:center;justify-content:space-between;margin-bottom:14px}
+  .card-icon{width:36px;height:36px;border-radius:10px;background:var(--sage);
+    display:flex;align-items:center;justify-content:center;flex-shrink:0}
+  .card-icon svg{width:18px;height:18px;stroke:var(--forest-dk);fill:none;stroke-width:1.8}
+  .card-title{font-size:15px;font-weight:600}
+  .card-status{font-family:'JetBrains Mono',monospace;font-size:10px;letter-spacing:.05em;
+    text-transform:uppercase;padding:3px 8px;border-radius:6px;background:var(--sage);color:var(--forest-dk)}
+  .card-status.pending{background:#F2F0E9;color:var(--low)}
+  .row{display:flex;gap:8px;align-items:center;margin-bottom:10px}
+  .row input[type=number],.row input[type=text]{
+    flex:1;border:1px solid var(--line);border-radius:9px;padding:9px 11px;
+    font-size:14px;background:var(--bg);color:var(--ink)}
+  .row input:focus{outline:none;border-color:var(--forest-lt)}
+  .miniBtn{background:var(--forest);color:#fff;border:none;border-radius:9px;
+    padding:9px 14px;font-size:13px;font-weight:600;white-space:nowrap;transition:.15s}
+  .miniBtn:hover{background:var(--forest-dk)}
+  .miniBtn.ghost{background:transparent;border:1px solid var(--line);color:var(--muted)}
+  .miniBtn.ghost:hover{border-color:var(--forest-lt);color:var(--forest-dk)}
+  .toggleBig{width:100%;border:1.5px solid var(--line);border-radius:11px;padding:13px;
+    background:var(--bg);color:var(--muted);font-weight:600;font-size:13.5px;transition:.15s;
+    display:flex;align-items:center;justify-content:center;gap:8px}
+  .toggleBig.on{background:var(--sage);border-color:var(--forest-lt);color:var(--forest-dk)}
+  .card-note{font-size:11.5px;color:var(--faint);margin-top:6px}
+  .badge{display:inline-block;font-family:'JetBrains Mono',monospace;font-size:10.5px;
+    padding:3px 9px;border-radius:6px;font-weight:600;letter-spacing:.02em}
+  .badge.ok{background:#E4F3EA;color:var(--ok)}
+  .badge.mid{background:#FBF3DC;color:var(--low)}
+  .badge.bad{background:#FBE9E2;color:var(--warn)}
+
+  /* progress bars for nutrition */
+  .pbar-row{margin-top:8px}
+  .pbar-top{display:flex;justify-content:space-between;font-size:11.5px;color:var(--muted);margin-bottom:4px}
+  .pbar-top b{color:var(--ink);font-family:'JetBrains Mono',monospace}
+  .ptrack{height:6px;background:var(--sage);border-radius:4px;overflow:hidden}
+  .pfill{height:100%;background:var(--forest-lt);border-radius:4px;transition:width .3s}
+  .meallist{margin-top:12px;border-top:1px dashed var(--line);padding-top:10px}
+  .mealitem{display:flex;justify-content:space-between;font-size:12.5px;color:var(--muted);padding:4px 0}
+  .mealitem .n{color:var(--ink)}
+
+  /* ===== WEEK VIEW ===== */
+  .alertbox{background:#FBE9E2;border:1px solid #F0C4AE;border-radius:12px;padding:14px 16px;
+    margin-bottom:12px;display:flex;gap:12px;align-items:flex-start}
+  .alertbox svg{width:18px;height:18px;stroke:var(--warn);fill:none;stroke-width:2;flex-shrink:0;margin-top:1px}
+  .alertbox b{font-size:13.5px;display:block;margin-bottom:2px;color:#9C4322}
+  .alertbox p{font-size:12.5px;color:#8A4530;line-height:1.4}
+  .weekcard{background:var(--paper);border:1px solid var(--line);border-radius:var(--r);
+    padding:22px;box-shadow:var(--shadow);margin-bottom:20px}
+  .weekcard h3{font-size:16px;margin-bottom:16px;display:flex;align-items:center;gap:8px}
+  table.weektable{width:100%;border-collapse:collapse;font-size:13px}
+  table.weektable th{text-align:left;font-size:10.5px;text-transform:uppercase;letter-spacing:.05em;
+    color:var(--faint);font-weight:600;padding-bottom:8px;border-bottom:1px solid var(--line)}
+  table.weektable td{padding:9px 6px;border-bottom:1px solid var(--line)}
+  table.weektable tr:last-child td{border-bottom:none}
+  table.weektable td.daycol{font-weight:600;text-transform:capitalize}
+  .stat-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:14px}
+  .stat{background:var(--sage);border-radius:12px;padding:14px}
+  .stat b{font-family:'Manrope',sans-serif;font-size:22px;display:block;color:var(--forest-dk)}
+  .stat span{font-size:11.5px;color:var(--muted)}
+  .empty-alert{color:var(--muted);font-size:13px;display:flex;align-items:center;gap:8px}
+  .empty-alert svg{width:16px;height:16px;stroke:var(--ok);fill:none;stroke-width:2.2}
+</style>
+</head>
+<body>
+
+<div id="loginScreen">
+  <div class="login-card">
+    <div class="login-mark"><svg viewBox="0 0 24 24"><path d="M12 2v20M2 12h20M4.5 4.5l15 15M19.5 4.5l-15 15"/></svg></div>
+    <h1>MyLifeTracker · Salud</h1>
+    <p>Sueño, entreno, nutrición y lectura, en un solo lugar. Se sincroniza entre tu celular, iPad y compu.</p>
+    <button class="gbtn" id="googleBtn">
+      <svg viewBox="0 0 48 48"><path fill="#EA4335" d="M24 9.5c3.5 0 6.6 1.2 9.1 3.6l6.8-6.8C35.9 2.3 30.4 0 24 0 14.6 0 6.5 5.4 2.6 13.2l7.9 6.1C12.4 13.1 17.7 9.5 24 9.5z"/><path fill="#4285F4" d="M46.5 24.5c0-1.6-.1-3.1-.4-4.5H24v9h12.7c-.5 3-2.2 5.5-4.7 7.2l7.4 5.7c4.3-4 6.8-9.9 6.8-17.4z"/><path fill="#FBBC05" d="M10.5 19.3c-.5 1.5-.8 3-.8 4.7s.3 3.2.8 4.7l-7.9 6.1C1 31.9 0 28.1 0 24s1-7.9 2.6-10.8l7.9 6.1z"/><path fill="#34A853" d="M24 48c6.5 0 11.9-2.1 15.9-5.8l-7.4-5.7c-2.1 1.4-4.8 2.2-8.5 2.2-6.3 0-11.6-3.6-13.5-9l-7.9 6.1C6.5 42.6 14.6 48 24 48z"/></svg>
+      Continuar con Google
+    </button>
+    <div id="loginError">No se pudo iniciar sesión. Intenta de nuevo.</div>
+  </div>
+</div>
+
+<div id="app">
+  <div class="wrap">
+    <header class="top">
+      <div class="brand">
+        <div class="brand-mark"></div>
+        <div><h1>MyLifeTracker</h1><span>Salud &amp; hábitos</span></div>
+      </div>
+      <div class="userchip">
+        <img id="userPhoto" src="" alt="">
+        <button id="logoutBtn">Salir</button>
+      </div>
+    </header>
+
+    <div class="tabs">
+      <button class="tabbtn active" data-view="hoy">Hoy</button>
+      <button class="tabbtn" data-view="semana">Semana</button>
+    </div>
+
+    <!-- ===== HOY ===== -->
+    <section class="view active" id="view-hoy">
+      <div class="todayhead">
+        <div>
+          <h2 id="todayDateLabel"></h2>
+          <div class="sub">Registra cada hábito cuando pase, no hace falta llenar todo junto</div>
+        </div>
+        <div class="ring-wrap">
+          <svg width="58" height="58" viewBox="0 0 58 58">
+            <circle cx="29" cy="29" r="24" fill="none" stroke="#E1EEE1" stroke-width="6"/>
+            <circle id="ringProgress" cx="29" cy="29" r="24" fill="none" stroke="#1C6B45" stroke-width="6"
+              stroke-linecap="round" stroke-dasharray="150.8" stroke-dashoffset="150.8"
+              transform="rotate(-90 29 29)"/>
+          </svg>
+          <div class="ring-label"><b id="ringCount">0/4</b><span>hábitos hoy</span></div>
+        </div>
+      </div>
+
+      <div class="cards">
+        <!-- SUEÑO -->
+        <div class="card" id="cardSleep">
+          <div class="card-top">
+            <div style="display:flex;align-items:center;gap:10px">
+              <div class="card-icon"><svg viewBox="0 0 24 24"><path d="M21 12.8A9 9 0 1111.2 3a7 7 0 009.8 9.8z"/></svg></div>
+              <div class="card-title">Sueño</div>
+            </div>
+            <div class="card-status pending" id="sleepStatus">Sin registrar</div>
+          </div>
+          <div class="row">
+            <input type="number" id="sleepInput" placeholder="Horas dormidas" step="0.25" min="0" max="14">
+            <button class="miniBtn" id="sleepSave">Guardar</button>
+          </div>
+          <div id="sleepBadgeWrap"></div>
+          <div class="card-note">Clasificación según National Sleep Foundation (18-25 años)</div>
+        </div>
+
+        <!-- ENTRENO -->
+        <div class="card" id="cardTraining">
+          <div class="card-top">
+            <div style="display:flex;align-items:center;gap:10px">
+              <div class="card-icon"><svg viewBox="0 0 24 24"><path d="M6.5 6.5l11 11M4 8l4-4M20 16l-4 4M2 10l3-3M22 14l-3 3M14.5 3.5l-11 11"/></svg></div>
+              <div class="card-title">Entreno</div>
+            </div>
+            <div class="card-status pending" id="trainingStatus">Pendiente</div>
+          </div>
+          <button class="toggleBig" id="trainingToggle">Marcar entreno de hoy</button>
+          <div class="card-note">Solo asistencia — el objetivo es la constancia, no el detalle</div>
+        </div>
+
+        <!-- COMIDA -->
+        <div class="card" id="cardMeals" style="grid-column:span 2">
+          <div class="card-top">
+            <div style="display:flex;align-items:center;gap:10px">
+              <div class="card-icon"><svg viewBox="0 0 24 24"><path d="M6 2v7a3 3 0 003 3v10M6 2v20M9 2v7M18 2c-2 0-3 2-3 5v4a2 2 0 002 2v9"/></svg></div>
+              <div class="card-title">Alimentación</div>
+            </div>
+            <div class="card-status" id="mealsCountBadge">0 comidas</div>
+          </div>
+          <div class="row">
+            <input type="text" id="mealLabel" placeholder="Comida (opcional)" style="flex:1.3">
+            <input type="number" id="mealCal" placeholder="Kcal" style="max-width:90px">
+            <input type="number" id="mealProt" placeholder="Prot. g" style="max-width:90px">
+            <button class="miniBtn" id="mealAdd">Agregar</button>
+          </div>
+          <div class="pbar-row">
+            <div class="pbar-top"><span>Calorías</span><b><span id="calNow">0</span> / 2,750-2,800 kcal</b></div>
+            <div class="ptrack"><div class="pfill" id="calFill" style="width:0%"></div></div>
+          </div>
+          <div class="pbar-row">
+            <div class="pbar-top"><span>Proteína</span><b><span id="protNow">0</span> / 142 g</b></div>
+            <div class="ptrack"><div class="pfill" id="protFill" style="width:0%;background:#2F8F5D"></div></div>
+          </div>
+          <div class="meallist" id="mealList"></div>
+        </div>
+
+        <!-- LECTURA -->
+        <div class="card" id="cardReading">
+          <div class="card-top">
+            <div style="display:flex;align-items:center;gap:10px">
+              <div class="card-icon"><svg viewBox="0 0 24 24"><path d="M4 19.5A2.5 2.5 0 016.5 17H20M4 4.5A2.5 2.5 0 016.5 2H20v20H6.5A2.5 2.5 0 014 19.5v-15z"/></svg></div>
+              <div class="card-title">Lectura</div>
+            </div>
+            <div class="card-status pending" id="readingStatus">0 min</div>
+          </div>
+          <div class="row">
+            <input type="number" id="readingInput" placeholder="Minutos leídos" min="0">
+            <button class="miniBtn" id="readingAdd">Agregar</button>
+          </div>
+          <div class="card-note">Se suma a tu total del día</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===== SEMANA ===== -->
+    <section class="view" id="view-semana">
+      <div id="alertsWrap"></div>
+
+      <div class="weekcard">
+        <h3>Resumen de la semana</h3>
+        <table class="weektable">
+          <thead><tr><th>Día</th><th>Sueño</th><th>Entreno</th><th>Kcal</th><th>Prot.</th><th>Lectura</th></tr></thead>
+          <tbody id="weekBody"></tbody>
+        </table>
+      </div>
+
+      <div class="weekcard">
+        <h3>Totales de la semana</h3>
+        <div class="stat-grid" id="weekStats"></div>
+      </div>
+    </section>
+  </div>
+</div>
+
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/10.13.0/firebase-app.js";
+import {
+  getAuth, GoogleAuthProvider, signInWithPopup, signInWithRedirect,
+  getRedirectResult, signOut, onAuthStateChanged, setPersistence, browserLocalPersistence
+} from "https://www.gstatic.com/firebasejs/10.13.0/firebase-auth.js";
+import {
+  getFirestore, doc, getDoc, setDoc, updateDoc, arrayUnion
+} from "https://www.gstatic.com/firebasejs/10.13.0/firebase-firestore.js";
+
+const firebaseConfig = {
+  apiKey: "AIzaSyC4OI-3pwi6t0odEeoe7h1fL4y4_U4kEE0",
+  authDomain: "mylifetracker-160905.firebaseapp.com",
+  projectId: "mylifetracker-160905",
+  storageBucket: "mylifetracker-160905.firebasestorage.app",
+  messagingSenderId: "464890271060",
+  appId: "1:464890271060:web:cce423848aff959076e4c1"
+};
+
+const app = initializeApp(firebaseConfig);
+const auth = getAuth(app);
+const db = getFirestore(app);
+const provider = new GoogleAuthProvider();
+
+// ---------- CONSTANTS ----------
+const CAL_TARGET = 2775; // punto medio de 2750-2800
+const PROT_TARGET = 142;
+const DAY_NAMES = ['domingo','lunes','martes','miércoles','jueves','viernes','sábado'];
+
+function pad(n){ return n<10 ? '0'+n : ''+n; }
+function dateStr(d){ return `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`; }
+function today(){ return new Date(); }
+function mondayOfWeek(d){
+  const day = d.getDay(); // 0=domingo
+  const diff = (day===0? -6 : 1) - day;
+  const monday = new Date(d);
+  monday.setDate(d.getDate()+diff);
+  monday.setHours(0,0,0,0);
+  return monday;
+}
+function sleepCategory(h){
+  if(h===null||h===undefined) return null;
+  if(h>=7 && h<=9) return {label:'Recomendado', cls:'ok'};
+  if(h>=6 && h<=11) return {label:'Puede ser apropiado', cls:'mid'};
+  return {label:'No recomendado', cls:'bad'};
+}
+
+let uid = null;
+let todayKey = dateStr(today());
+let todayData = { sleepHours:null, trainingDone:false, readingMinutes:0, meals:[] };
+let weekCache = {}; // dateStr -> data
+
+// ---------- AUTH ----------
+setPersistence(auth, browserLocalPersistence).catch(()=>{});
+
+function showAuthError(msg){
+  const el = document.getElementById('loginError');
+  el.textContent = msg;
+  el.style.display = 'block';
+}
+
+function friendlyAuthError(e){
+  switch(e && e.code){
+    case 'auth/unauthorized-domain':
+      return 'Este dominio no está autorizado. Agrégalo en Firebase → Authentication → Settings → Dominios autorizados.';
+    case 'auth/operation-not-supported-in-this-environment':
+      return 'El login no funciona abriendo el archivo directamente. Súbelo a un sitio (GitHub Pages) o usa http://localhost.';
+    case 'auth/popup-closed-by-user':
+      return 'Cerraste la ventana de Google antes de terminar. Intenta de nuevo.';
+    default:
+      return 'No se pudo iniciar sesión' + (e && e.code ? ' ('+e.code+')' : '') + '. Intenta de nuevo.';
+  }
+}
+
+// Si venimos de un redirect, recoger el resultado (errores incluidos)
+getRedirectResult(auth).catch(e=> showAuthError(friendlyAuthError(e)));
+
+document.getElementById('googleBtn').addEventListener('click', async ()=>{
+  document.getElementById('loginError').style.display='none';
+
+  // Firebase Auth no funciona sobre file:// — avisar en claro
+  if(location.protocol === 'file:'){
+    showAuthError('Estás abriendo el archivo directamente (file://). El login de Google necesita un sitio web: súbelo a GitHub Pages, o pruébalo con un servidor local (http://localhost).');
+    return;
+  }
+
+  try{
+    await signInWithPopup(auth, provider);
+  }catch(e){
+    // Si el popup falla (bloqueado, móvil, etc.), intentar por redirección
+    if(['auth/popup-blocked','auth/cancelled-popup-request','auth/popup-closed-by-user'].includes(e.code)){
+      try{ await signInWithRedirect(auth, provider); return; }
+      catch(e2){ showAuthError(friendlyAuthError(e2)); }
+    } else {
+      showAuthError(friendlyAuthError(e));
+    }
+  }
+});
+document.getElementById('logoutBtn').addEventListener('click', ()=> signOut(auth));
+
+onAuthStateChanged(auth, async (user)=>{
+  if(user){
+    uid = user.uid;
+    document.getElementById('loginScreen').style.display='none';
+    document.getElementById('app').style.display='block';
+    document.getElementById('userPhoto').src = user.photoURL || '';
+    await loadToday();
+    await loadWeek();
+  } else {
+    uid = null;
+    document.getElementById('loginScreen').style.display='flex';
+    document.getElementById('app').style.display='none';
+  }
+});
+
+// ---------- FIRESTORE HELPERS ----------
+function dayDocRef(key){ return doc(db, 'usuarios', uid, 'dias', key); }
+
+async function loadDay(key){
+  const snap = await getDoc(dayDocRef(key));
+  if(snap.exists()) return snap.data();
+  return { sleepHours:null, trainingDone:false, readingMinutes:0, meals:[] };
+}
+
+async function saveDayPartial(key, partial){
+  await setDoc(dayDocRef(key), partial, { merge:true });
+}
+
+// ---------- TODAY VIEW ----------
+async function loadToday(){
+  todayData = await loadDay(todayKey);
+  const d = today();
+  document.getElementById('todayDateLabel').textContent =
+    d.toLocaleDateString('es-PE', { weekday:'long', day:'numeric', month:'long' });
+  renderToday();
+}
+
+function renderToday(){
+  // sleep
+  const sInput = document.getElementById('sleepInput');
+  if(todayData.sleepHours!=null) sInput.value = todayData.sleepHours;
+  const cat = sleepCategory(todayData.sleepHours);
+  const statusEl = document.getElementById('sleepStatus');
+  const badgeWrap = document.getElementById('sleepBadgeWrap');
+  if(cat){
+    statusEl.textContent = todayData.sleepHours+'h'; statusEl.classList.remove('pending');
+    badgeWrap.innerHTML = `<span class="badge ${cat.cls}">${cat.label}</span>`;
+    document.getElementById('cardSleep').classList.add('done');
+  } else {
+    statusEl.textContent='Sin registrar'; statusEl.classList.add('pending');
+    badgeWrap.innerHTML=''; document.getElementById('cardSleep').classList.remove('done');
+  }
+
+  // training
+  const tStatus = document.getElementById('trainingStatus');
+  const tToggle = document.getElementById('trainingToggle');
+  if(todayData.trainingDone){
+    tStatus.textContent='Hecho'; tStatus.classList.remove('pending');
+    tToggle.classList.add('on'); tToggle.textContent='✓ Entreno registrado hoy';
+    document.getElementById('cardTraining').classList.add('done');
+  } else {
+    tStatus.textContent='Pendiente'; tStatus.classList.add('pending');
+    tToggle.classList.remove('on'); tToggle.textContent='Marcar entreno de hoy';
+    document.getElementById('cardTraining').classList.remove('done');
+  }
+
+  // meals
+  const meals = todayData.meals||[];
+  let cal=0, prot=0;
+  meals.forEach(m=>{cal+=Number(m.calories)||0; prot+=Number(m.protein)||0;});
+  document.getElementById('mealsCountBadge').textContent = meals.length+' comida'+(meals.length===1?'':'s');
+  document.getElementById('calNow').textContent = cal;
+  document.getElementById('protNow').textContent = prot;
+  document.getElementById('calFill').style.width = Math.min(100, cal/CAL_TARGET*100)+'%';
+  document.getElementById('protFill').style.width = Math.min(100, prot/PROT_TARGET*100)+'%';
+  document.getElementById('mealList').innerHTML = meals.map(m=>
+    `<div class="mealitem"><span class="n">${m.label||'Comida'}</span><span>${m.calories||0} kcal · ${m.protein||0}g prot</span></div>`
+  ).join('');
+  if(meals.length>0) document.getElementById('cardMeals').classList.add('done');
+  else document.getElementById('cardMeals').classList.remove('done');
+
+  // reading
+  const rMin = todayData.readingMinutes||0;
+  document.getElementById('readingStatus').textContent = rMin+' min';
+  if(rMin>0){
+    document.getElementById('readingStatus').classList.remove('pending');
+    document.getElementById('cardReading').classList.add('done');
+  } else {
+    document.getElementById('readingStatus').classList.add('pending');
+    document.getElementById('cardReading').classList.remove('done');
+  }
+
+  // ring
+  let doneCount = 0;
+  if(todayData.sleepHours!=null) doneCount++;
+  if(todayData.trainingDone) doneCount++;
+  if(meals.length>0) doneCount++;
+  if(rMin>0) doneCount++;
+  document.getElementById('ringCount').textContent = doneCount+'/4';
+  const circumference = 150.8;
+  const offset = circumference - (doneCount/4)*circumference;
+  document.getElementById('ringProgress').style.strokeDashoffset = offset;
+}
+
+document.getElementById('sleepSave').addEventListener('click', async ()=>{
+  const v = parseFloat(document.getElementById('sleepInput').value);
+  if(isNaN(v)) return;
+  todayData.sleepHours = v;
+  await saveDayPartial(todayKey, {sleepHours:v});
+  renderToday();
+});
+
+document.getElementById('trainingToggle').addEventListener('click', async ()=>{
+  todayData.trainingDone = !todayData.trainingDone;
+  await saveDayPartial(todayKey, {trainingDone: todayData.trainingDone});
+  renderToday();
+});
+
+document.getElementById('mealAdd').addEventListener('click', async ()=>{
+  const label = document.getElementById('mealLabel').value.trim();
+  const cal = parseFloat(document.getElementById('mealCal').value)||0;
+  const prot = parseFloat(document.getElementById('mealProt').value)||0;
+  if(cal===0 && prot===0) return;
+  const meal = { label: label||'Comida', calories:cal, protein:prot, ts: Date.now() };
+  todayData.meals = [...(todayData.meals||[]), meal];
+  await setDoc(dayDocRef(todayKey), { meals: arrayUnion(meal) }, { merge:true });
+  document.getElementById('mealLabel').value='';
+  document.getElementById('mealCal').value='';
+  document.getElementById('mealProt').value='';
+  renderToday();
+});
+
+document.getElementById('readingAdd').addEventListener('click', async ()=>{
+  const add = parseFloat(document.getElementById('readingInput').value);
+  if(isNaN(add) || add<=0) return;
+  todayData.readingMinutes = (todayData.readingMinutes||0) + add;
+  await saveDayPartial(todayKey, {readingMinutes: todayData.readingMinutes});
+  document.getElementById('readingInput').value='';
+  renderToday();
+});
+
+// ---------- WEEK VIEW ----------
+async function loadWeek(){
+  const monday = mondayOfWeek(today());
+  const keys = [];
+  for(let i=0;i<7;i++){
+    const d = new Date(monday); d.setDate(monday.getDate()+i);
+    keys.push(dateStr(d));
+  }
+  weekCache = {};
+  for(const k of keys){
+    weekCache[k] = (k===todayKey) ? todayData : await loadDay(k);
+  }
+  renderWeek(keys);
+}
+
+function renderWeek(keys){
+  // table
+  const rows = keys.map(k=>{
+    const d = weekCache[k];
+    const dateObj = new Date(k+'T00:00:00');
+    const dayName = DAY_NAMES[dateObj.getDay()];
+    const isFuture = dateObj > new Date(new Date().setHours(23,59,59,999));
+    const cat = sleepCategory(d.sleepHours);
+    const sleepCell = d.sleepHours!=null ? `${d.sleepHours}h <span class="badge ${cat.cls}" style="margin-left:4px">${cat.label==='No recomendado'?'No rec.':cat.label==='Puede ser apropiado'?'Aprop.':cat.label}</span>` : (isFuture?'—':'<span style="color:var(--faint)">sin dato</span>');
+    let cal=0, prot=0; (d.meals||[]).forEach(m=>{cal+=Number(m.calories)||0;prot+=Number(m.protein)||0;});
+    return `<tr>
+      <td class="daycol">${dayName.slice(0,3)}</td>
+      <td>${sleepCell}</td>
+      <td>${d.trainingDone?'<span class="badge ok">Sí</span>':(isFuture?'—':'<span style="color:var(--faint)">No</span>')}</td>
+      <td>${cal>0?cal:'—'}</td>
+      <td>${prot>0?prot+'g':'—'}</td>
+      <td>${(d.readingMinutes||0)>0?d.readingMinutes+' min':'—'}</td>
+    </tr>`;
+  }).join('');
+  document.getElementById('weekBody').innerHTML = rows;
+
+  // totals
+  let trainingCount=0, totalCal=0, totalProt=0, daysWithMeals=0, totalReading=0, sleepDays=[];
+  keys.forEach(k=>{
+    const d = weekCache[k];
+    if(d.trainingDone) trainingCount++;
+    let cal=0, prot=0; (d.meals||[]).forEach(m=>{cal+=Number(m.calories)||0;prot+=Number(m.protein)||0;});
+    if(cal>0){ totalCal+=cal; totalProt+=prot; daysWithMeals++; }
+    totalReading += (d.readingMinutes||0);
+    if(d.sleepHours!=null) sleepDays.push(d.sleepHours);
+  });
+  const avgSleep = sleepDays.length ? (sleepDays.reduce((a,b)=>a+b,0)/sleepDays.length).toFixed(1) : '—';
+  const avgCal = daysWithMeals ? Math.round(totalCal/daysWithMeals) : '—';
+  const avgProt = daysWithMeals ? Math.round(totalProt/daysWithMeals) : '—';
+
+  document.getElementById('weekStats').innerHTML = `
+    <div class="stat"><b>${trainingCount}/7</b><span>Sesiones de entreno</span></div>
+    <div class="stat"><b>${avgSleep}h</b><span>Sueño promedio/noche</span></div>
+    <div class="stat"><b>${avgCal}</b><span>Kcal promedio/día</span></div>
+    <div class="stat"><b>${avgProt}g</b><span>Proteína promedio/día</span></div>
+    <div class="stat"><b>${totalReading}</b><span>Minutos de lectura (semana)</span></div>
+  `;
+
+  // ---------- ALERTS ----------
+  const alerts = [];
+
+  // 1. sueño: 2 noches seguidas "No recomendado"
+  let consecBadSleep = 0, maxConsecBadSleep = 0;
+  keys.forEach(k=>{
+    const d = weekCache[k];
+    const cat = sleepCategory(d.sleepHours);
+    if(cat && cat.label==='No recomendado'){ consecBadSleep++; maxConsecBadSleep=Math.max(maxConsecBadSleep,consecBadSleep); }
+    else consecBadSleep=0;
+  });
+  if(maxConsecBadSleep>=2){
+    alerts.push({title:'Sueño fuera de rango 2+ noches seguidas',
+      text:'Tuviste 2 o más noches consecutivas con menos de 6h o más de 11h de sueño. Esta es la regla que definiste — vale la pena revisar qué está pasando con tu descanso.'});
+  }
+
+  // 2. entreno: menos de 4 sesiones/semana (solo evalúa si la semana ya terminó o va avanzada; aquí evaluamos siempre sobre lo registrado)
+  if(trainingCount<4 && new Date().getDay()>=1){
+    // Solo alertar si ya pasaron al menos 4 días de la semana (para no alertar prematuramente un lunes)
+    const dayOfWeek = new Date().getDay()===0?7:new Date().getDay();
+    if(dayOfWeek>=5){
+      alerts.push({title:'Menos de 4 sesiones esta semana',
+        text:`Llevas ${trainingCount} sesión${trainingCount===1?'':'es'} de entreno registradas esta semana, por debajo del mínimo de 4 que definiste.`});
+    }
+  }
+
+  // 3. lectura: 3+ días seguidos sin leer
+  let consecNoRead=0, maxConsecNoRead=0;
+  keys.forEach(k=>{
+    const d = weekCache[k];
+    const dateObj = new Date(k+'T00:00:00');
+    if(dateObj > new Date()) return; // no contar días futuros
+    if((d.readingMinutes||0)===0){ consecNoRead++; maxConsecNoRead=Math.max(maxConsecNoRead,consecNoRead); }
+    else consecNoRead=0;
+  });
+  if(maxConsecNoRead>=3){
+    alerts.push({title:'3+ días seguidos sin leer',
+      text:'No has registrado minutos de lectura en 3 o más días seguidos — la regla que definiste para este hábito.'});
+  }
+
+  document.getElementById('alertsWrap').innerHTML = alerts.length
+    ? alerts.map(a=>`<div class="alertbox">
+        <svg viewBox="0 0 24 24"><path d="M12 9v4M12 17h.01M10.3 3.9L2.7 17.5a2 2 0 001.7 3h15.2a2 2 0 001.7-3L13.7 3.9a2 2 0 00-3.4 0z"/></svg>
+        <div><b>${a.title}</b><p>${a.text}</p></div>
+      </div>`).join('')
+    : `<div class="empty-alert"><svg viewBox="0 0 24 24"><path d="M20 6L9 17l-5-5"/></svg>Sin alertas esta semana — todo dentro de tus reglas.</div>`;
+}
+
+// ---------- TABS ----------
+document.querySelectorAll('.tabbtn').forEach(btn=>{
+  btn.addEventListener('click', ()=>{
+    document.querySelectorAll('.tabbtn').forEach(b=>b.classList.remove('active'));
+    document.querySelectorAll('.view').forEach(v=>v.classList.remove('active'));
+    btn.classList.add('active');
+    document.getElementById('view-'+btn.dataset.view).classList.add('active');
+    if(btn.dataset.view==='semana') loadWeek();
+  });
+});
+</script>
+</body>
+</html>
